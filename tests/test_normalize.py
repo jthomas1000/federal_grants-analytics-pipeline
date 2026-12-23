@@ -123,3 +123,18 @@ def test_build_unified_table_combines_all_three():
 def test_build_unified_table_handles_all_empty():
     unified = build_unified_table([], [], [])
     assert unified.empty
+
+
+def test_normalize_crm_does_not_count_missing_ceiling_as_zero():
+    raw = [
+        {"opportunity_id": "1", "agency_name": "NIH",
+         "close_date": "2026-08-01", "award_ceiling": None, "expected_number_of_awards": 1},
+        {"opportunity_id": "2", "agency_name": "NSF",
+         "close_date": "2026-08-01", "award_ceiling": 200000.0, "expected_number_of_awards": 1},
+    ]
+    df = normalize_crm(raw)
+    amounts = df[df["metric_name"] == "award_amount"]
+    assert list(amounts["channel"]) == ["NSF"]
+    missing = df[df["metric_name"] == "grants_missing_ceiling"]
+    assert list(missing["channel"]) == ["NIH"]
+    assert missing["metric_value"].iloc[0] == 1.0

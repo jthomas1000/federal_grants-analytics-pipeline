@@ -132,11 +132,21 @@ def normalize_crm(raw_grants: list[dict]) -> pd.DataFrame:
 
     # award_ceiling is the maximum a single award under this opportunity can
     # pay out — the closest real-data analog to a CRM deal's dollar amount.
+    # Many opportunities list no ceiling. Leave those out of award_amount rather
+    # than counting them as $0, and count them separately so the gap is visible.
+    ceiling = pd.to_numeric(df[ceiling_col], errors="coerce")
     amount_rows = df.assign(
         source="federal_grants",
         metric_name="award_amount",
-        metric_value=pd.to_numeric(df[ceiling_col], errors="coerce").fillna(0.0),
+        metric_value=ceiling,
         currency="USD",
+    ).dropna(subset=["metric_value"])
+
+    missing_rows = df.loc[ceiling.isna()].assign(
+        source="federal_grants",
+        metric_name="grants_missing_ceiling",
+        metric_value=1.0,
+        currency=None,
     )
 
     # expected_number_of_awards is the grants-world equivalent of counting
@@ -148,7 +158,7 @@ def normalize_crm(raw_grants: list[dict]) -> pd.DataFrame:
         currency=None,
     )
 
-    combined = pd.concat([amount_rows, count_rows], ignore_index=True)
+    combined = pd.concat([amount_rows, missing_rows, count_rows], ignore_index=True)
     combined = combined[["metric_date", "source", "channel", "metric_name", "metric_value", "currency"]]
 
     # fact_marketing_metrics has a UNIQUE(metric_date, source, channel,

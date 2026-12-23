@@ -19,7 +19,7 @@ use the pre-aggregated views in `sql/power_bi_views.sql`:
 
 - `vw_daily_source_summary` — time series by source, good for a line chart
 - `vw_channel_award_amount` — grant award amount by agency and day, good for a bar chart
-- `vw_latest_metric_totals` — one row per metric, good for KPI cards
+- `vw_latest_metric_totals` — each metric's total on its most recent date, good for KPI cards
 
 Views keep the DAX/query logic in Power BI simple, since the grouping
 already happened in SQL.
@@ -28,7 +28,8 @@ already happened in SQL.
 A simple but complete portfolio dashboard:
 
 1. **KPI cards** across the top: total sessions, total award amount, total
-   awards expected, total social engagements (from `vw_latest_metric_totals`).
+   awards expected, total social engagements (sum `total_value` from
+   `vw_daily_source_summary`; use `vw_latest_metric_totals` for latest-day values).
 2. **Line chart**: `metric_date` on the x-axis, `total_value` on the
    y-axis, `source` as the legend, filtered to `metric_name = 'award_amount'`
    — shows how each source's contribution trends over time.

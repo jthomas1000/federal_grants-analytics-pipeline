@@ -28,10 +28,11 @@ def load_unified_metrics(df: pd.DataFrame) -> int:
         return 0
 
     engine = create_engine(DATABASE_URL)
-    records = df.to_dict(orient="records")
+    # pandas marks missing values as NaN, which psycopg2 would store as the text
+    # 'NaN' in the currency column. Convert them to None so they load as NULL.
+    records = df.astype(object).where(df.notna(), None).to_dict(orient="records")
 
     with engine.begin() as conn:
-        for record in records:
-            conn.execute(_UPSERT_SQL, record)
+        conn.execute(_UPSERT_SQL, records)
 
     return len(records)

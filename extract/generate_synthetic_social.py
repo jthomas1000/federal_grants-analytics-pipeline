@@ -25,7 +25,6 @@ def fetch_social_insights(start_date: str, end_date: str, seed: int = SYNTHETIC_
     Returns data in the Graph-API-style shape: a list of metric blocks,
     each containing a list of {value, end_time} points.
     """
-    random.seed(seed)
     start = date.fromisoformat(start_date)
     end = date.fromisoformat(end_date)
     num_days = (end - start).days + 1
@@ -36,7 +35,10 @@ def fetch_social_insights(start_date: str, end_date: str, seed: int = SYNTHETIC_
         for day_offset in range(num_days):
             current_date = start + timedelta(days=day_offset)
             base = _BASE_VALUES[metric_name]
-            daily_value = max(0, int(random.gauss(base, base * 0.15)))
+            # Seed per metric and date, so each day differs but re-running a
+            # day (alone or inside a longer range) gives the same value.
+            rng = random.Random(f"{seed}:{metric_name}:{current_date.isoformat()}")
+            daily_value = max(0, int(rng.gauss(base, base * 0.15)))
             values.append(
                 {"value": daily_value, "end_time": f"{current_date.isoformat()}T00:00:00+0000"}
             )

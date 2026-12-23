@@ -3,7 +3,9 @@ All configuration in one place, loaded from environment variables so
 nothing sensitive is hardcoded. Copy .env.example to .env and fill it in.
 """
 import os
+
 from dotenv import load_dotenv
+from sqlalchemy.engine import URL
 
 load_dotenv()
 
@@ -19,9 +21,24 @@ POSTGRES_DB = os.getenv("POSTGRES_DB", "marketing_analytics")
 POSTGRES_USER = os.getenv("POSTGRES_USER", "postgres")
 POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "postgres")
 
-DATABASE_URL = (
-    f"postgresql+psycopg2://{POSTGRES_USER}:{POSTGRES_PASSWORD}"
-    f"@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}"
+# Hosted Postgres (e.g. Aiven) needs POSTGRES_SSLMODE=require, or verify-ca /
+# verify-full plus POSTGRES_SSLROOTCERT to also check the server's certificate.
+POSTGRES_SSLMODE = os.getenv("POSTGRES_SSLMODE") or "disable"
+POSTGRES_SSLROOTCERT = os.getenv("POSTGRES_SSLROOTCERT", "")
+
+_ssl_query = {"sslmode": POSTGRES_SSLMODE}
+if POSTGRES_SSLROOTCERT:
+    _ssl_query["sslrootcert"] = POSTGRES_SSLROOTCERT
+
+# URL.create escapes special characters in the password.
+DATABASE_URL = URL.create(
+    "postgresql+psycopg2",
+    username=POSTGRES_USER,
+    password=POSTGRES_PASSWORD,
+    host=POSTGRES_HOST,
+    port=int(POSTGRES_PORT),
+    database=POSTGRES_DB,
+    query=_ssl_query,
 )
 
 # --- Federal Grants CSV (real data, replaces the synthetic CRM leg) ---

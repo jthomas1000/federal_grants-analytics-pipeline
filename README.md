@@ -18,14 +18,14 @@ as such rather than dressed up as real .
 
 ## Output screenshots
 
-Captured on September 27, 2026 against a local Postgres 16 database. The
+Recaptured on December 23, 2026 against a local Postgres database. The
 grants leg used the grants.gov opportunities export (TidyTuesday 2023-10-03
 mirror, with `award_ceiling` joined in from its details table), and the GA4
 leg was skipped because it needs a personal OAuth token.
 
 **Test suite**
 
-![pytest: 15 tests passed](screenshots/pytest_results.png)
+![pytest: 18 tests passed](screenshots/pytest_results.png)
 
 **Manual pipeline run (Setup step 6), loaded twice to show idempotent upserts**
 
@@ -56,6 +56,10 @@ leg was skipped because it needs a personal OAuth token.
   `normalize_crm()`'s alias-lookup handles that instead of assuming one
   fixed spelling — and fails loudly with a clear error if none of the
   known aliases match, rather than silently producing wrong data.
+- **Missing ceilings are not zeros.** Many opportunities list no award
+  ceiling (366 of the 653 closing in 2024). They are left out of
+  `award_amount` and counted in `grants_missing_ceiling` instead. The
+  total is a sum of maximum award sizes, not money actually awarded.
 - **Idempotent loading.** Re-running the pipeline for a day that's
   already loaded updates the row instead of duplicating it (Postgres
   `ON CONFLICT`, see `sql/create_tables.sql`).
@@ -74,7 +78,7 @@ data/
 extract/
   extract_ga4.py                 -- real GA4 data via official Google client
   extract_grants.py              -- loads the real Federal Grants CSV, filtered by date
-  generate_synthetic_social.py   -- fake social insights (Faker, seeded/reproducible)
+  generate_synthetic_social.py   -- fake social insights (seeded/reproducible)
 transform/
   normalize.py                   -- pandas: maps all 3 sources to one schema
 load/
@@ -89,6 +93,7 @@ power_bi/
 tests/
   test_normalize.py              -- normalization logic, no credentials/files needed
   test_extract_grants.py         -- CSV date-filtering, using a small fixture file
+  test_load.py                   -- what the loader sends to Postgres
   test_synthetic_generators.py   -- social generator determinism/schema checks
 ```
 
@@ -140,6 +145,13 @@ createdb marketing_analytics
 psql -d marketing_analytics -f sql/create_tables.sql
 psql -d marketing_analytics -f sql/power_bi_views.sql
 ```
+If you loaded grants before missing ceilings were handled separately, clear the
+old $0 rows once, then reload:
+```sql
+DELETE FROM fact_marketing_metrics WHERE source = 'federal_grants';
+```
+For hosted Postgres, set `POSTGRES_SSLMODE` (and `POSTGRES_SSLROOTCERT` to verify
+the server certificate) in `.env`.
 
 ### 5. Run the tests
 ```bash

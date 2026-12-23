@@ -18,9 +18,8 @@ daily schedule to pick up new rows the way it does for GA4.
 """
 from datetime import datetime, timedelta
 
-# When run inside the project's Docker Compose setup, the whole repo is
-# mounted at /opt/airflow/project (see docker-compose.yaml volumes +
-# PYTHONPATH). chdir there so relative paths in .env (GA4_TOKEN_FILE,
+# When Airflow runs in Docker with this repo mounted at /opt/airflow/project
+# (a local setup; its docker-compose.yaml is not part of this repo), chdir there so relative paths in .env (GA4_TOKEN_FILE,
 # GA4_OAUTH_CLIENT_SECRETS_FILE, GRANTS_CSV_PATH) resolve the same way
 # they do when running scripts locally from the project root. This is a
 # no-op locally, where the DAG isn't normally executed directly anyway.
